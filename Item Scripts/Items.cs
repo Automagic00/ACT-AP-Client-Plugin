@@ -95,6 +95,7 @@ namespace ACTAP
             AdaptationEnum adaptationToGet = AdaptationEnum.NULL;
             SkillEnum skillToGet = SkillEnum.NULL;
             TrapEnum trapToGet = TrapEnum.NULL;
+            CustomItemEnum customToGet = CustomItemEnum.NULL;
             id = id - 483021700;
 
             switch (id)
@@ -281,6 +282,8 @@ namespace ACTAP
                 case 173: stowawayToGet = StowawayEnum.UsedbandagePlusPlus; break;
                 case 174: stowawayToGet = StowawayEnum.WadofGumPlus; break;
                 case 175: stowawayToGet = StowawayEnum.WhelkPlusPlusPlus; break;
+                case 182: customToGet = CustomItemEnum.CrownOfABleachedKing; break;
+                case 183: customToGet = CustomItemEnum.ConchShell; break;
                 default: Debug.Log("could not get item " + id); break;
             }
 
@@ -308,7 +311,38 @@ namespace ACTAP
             {
                 GetItem(trapToGet);
             }
+            if(customToGet != CustomItemEnum.NULL)
+            {
+                GetItem(customToGet);
+            }
         }
+        
+        static void GetItem(CustomItemEnum customToGet)
+        {
+            string name = "";
+            Sprite sprite = apSprite;
+            switch (customToGet)
+            {
+                case CustomItemEnum.ConchShell:
+                    name = "Conch's Shell";
+                    sprite = apSprite;
+                    break;
+
+                case CustomItemEnum.CrownOfABleachedKing:
+                    name = "Crown of a Bleached King";
+                    sprite = apSprite;
+                    break;
+            }
+            CrabFile.current.SetBool(GetCustomItemSaveKey(customToGet), true);
+            CustomRecieveItemVisual(name, sprite);
+        }
+
+        public static bool HasCustomItem(CustomItemEnum item)
+        {
+            return CrabFile.current.GetBool(GetCustomItemSaveKey(item));
+        }
+
+        static string GetCustomItemSaveKey(CustomItemEnum item) => "apCustomItem_" + item;
 
         static void GetItem(TrapEnum trapToGet)
         {
@@ -930,6 +964,13 @@ namespace ACTAP
             ShellShatterTrap,
             PoisonCocktailTrap,
             TaserTrap,
+            NULL
+        }
+
+        public enum CustomItemEnum
+        {
+            ConchShell,
+            CrownOfABleachedKing,
             NULL
         }
     }

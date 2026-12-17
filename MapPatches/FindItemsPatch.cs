@@ -15,7 +15,17 @@ namespace ACTAP
         [HarmonyPostfix]
         static void Postfix(Item __instance)
         {
-            if (!Plugin.items.Contains(__instance) && __instance.transform.parent != null && __instance.transform.parent.parent != null && __instance.transform.parent.parent.name != "NG+")
+            bool isInNewGamePlus = false;
+            for (Transform parent = __instance.transform; parent != null; parent = parent.parent)
+            {
+                if (parent.name == "NG+")
+                {
+                    isInNewGamePlus = true;
+                    break;
+                }
+            }
+
+            if (!Plugin.items.Contains(__instance) && !isInNewGamePlus)
             {
                 Plugin.items.Add(__instance);
             }

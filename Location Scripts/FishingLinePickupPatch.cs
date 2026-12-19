@@ -10,33 +10,79 @@ using UnityEngine.SceneManagement;
 
 namespace ACTAP
 {
+    static class FishingLineLocationState
+    {
+        private const long LocationId = 483021702;
+
+        public static bool IsModActive()
+        {
+            return (Plugin.connection != null && Plugin.connection.session != null) || Plugin.debugMode;
+        }
+
+        public static bool IsChecked()
+        {
+            if (CrabFile.current.GetInt("LocationChecked-" + LocationId) == 1)
+            {
+                return true;
+            }
+
+            var session = Plugin.connection != null ? Plugin.connection.session : null;
+            return session != null && session.Locations.AllLocationsChecked.Contains(LocationId);
+        }
+    }
+
     [HarmonyPatch(typeof(ProgressReaderBase), "CheckProgressData")]
     class FishingLineProgressPatch
     {
-        //Ensure Progress Reader doesnt remove house of cards
+        // Tie the card stack's visibility to its location check rather than fishing-line receipt.
         [HarmonyPrefix]
-        static void ProgressPatch(ProgressReaderBase __instance)
+        static bool ProgressPatch(ProgressReaderBase __instance)
         {
-            if ((Plugin.connection.session != null || Plugin.debugMode) && __instance.gameObject.name == "House of Cards")
+            if (!FishingLineLocationState.IsModActive() || __instance.gameObject.name != "House of Cards")
+            {
+                return true;
+            }
+
+            if (FishingLineLocationState.IsChecked())
+            {
+                __instance.isUnlocked.Invoke();
+            }
+            else
             {
                 __instance.isNotUnlocked.Invoke();
             }
-            
+
+            return false;
         }
     }
 
     [HarmonyPatch(typeof(UnlockReaderBase), "CheckUnlockData")]
     class FishingLineUnlockPatch
     {
-        //Ensure Unlock Reader doesnt remove house of cards/ item itself
+        // Keep the pickup and card stack visible until the fishing line location is checked.
         [HarmonyPrefix]
-        static void UnlockPatch(ProgressReaderBase __instance)
+        static bool UnlockPatch(ProgressReaderBase __instance)
         {
-            if ((Plugin.connection.session != null || Plugin.debugMode) && (__instance.gameObject.name == "House of Cards" || __instance.gameObject.name == "FishingLineUnlock"))
+            if (!FishingLineLocationState.IsModActive())
+            {
+                return true;
+            }
+
+            if (__instance.gameObject.name != "House of Cards" && __instance.gameObject.name != "FishingLineUnlock")
+            {
+                return true;
+            }
+
+            if (FishingLineLocationState.IsChecked())
+            {
+                __instance.isUnlocked.Invoke();
+            }
+            else
             {
                 __instance.isNotUnlocked.Invoke();
             }
 
+            return false;
         }
     }
 }

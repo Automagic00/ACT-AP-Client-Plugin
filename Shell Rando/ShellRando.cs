@@ -13,6 +13,38 @@ using UnityEngine.UI;
 
 namespace ACTAP
 {
+    static class ShellCollectionHelper
+    {
+        public static void RegisterShellCollectable(ShellCollectable collectable)
+        {
+            if (collectable == null)
+            {
+                return;
+            }
+
+            if (GameManager.instance == null || GameManager.instance.assetCollection == null)
+            {
+                return;
+            }
+
+            AssetListCollection assetCollection = GameManager.instance.assetCollection;
+            if (assetCollection.inventoryShells != null && !assetCollection.inventoryShells.Contains(collectable))
+            {
+                assetCollection.inventoryShells.Add(collectable);
+            }
+        }
+
+        public static void RegisterShell(Shell shell)
+        {
+            if (shell == null)
+            {
+                return;
+            }
+
+            RegisterShellCollectable(shell.stats.shellCollectable);
+        }
+    }
+
   /*  [HarmonyPatch(typeof(Shell), "Awake")]
     class ShellRando
     {
@@ -33,6 +65,11 @@ namespace ACTAP
         [HarmonyPostfix]
         static void Postfix(Shell __instance)
         {
+            if (!(__instance is PerfectWhorl))
+            {
+                ShellCollectionHelper.RegisterShell(__instance);
+            }
+
             //Exit if shell rando is not enabled
             if (!CrabFile.current.GetBool("shellRandoEnabled") && !Plugin.debugMode)
             {
@@ -428,11 +465,10 @@ namespace ACTAP
                         __instance.shopItemData.stock = Mathf.Max(__instance.shopItemData.stock - 1, 0);
                     }
                     CrabFile.current.storeData.SavePurchase(__instance.shop.shopData.shopID, __instance.shopItemData.item.name, 1);
-                
-                    CrabFile.current.inventoryData.AdjustAmount(__instance.shopItemData.item, 1);
                     AudioManager.PlayOneShot((__instance.shopItemData.GetCost().umamiCost > 0) ? "UI/UI_Purchase_Umami" : "UI/UI_Purchase_Breadclaw", null, false);
 
                     Debug.Log("Inthere");
+                    ShellCollectionHelper.RegisterShellCollectable(newShell);
                     newShell.SetStartAndEquip();
                     newShell.InsureShell(true);
                     __instance.shop.OnPurchased(__instance);
@@ -507,48 +543,6 @@ namespace ACTAP
                 return false;
             }
             return true;
-        }
-    }
-
-    //Makes sure the Plug shell is insured if bought from shop
-    [HarmonyPatch(typeof(ShellSelectionButtonFlag), "Initialize")]
-    static class InsuredShellsPatch 
-    { 
-        [HarmonyPrefix]
-        static void Prefix(ShellSelectionButtonFlag __instance, ShellSelectionList list, InventoryData.InventorySlot item)
-        {
-            //Delete after real fix
-            if (item.name == "Inv_Shell_Fuse" && item.amount > 0)
-            {
-                Debug.Log("Shell is fuse");
-                Dictionary<string, string> shellRandoData = JsonConvert.DeserializeObject<Dictionary<string, string>>(CrabFile.current.GetString("shellRando"));
-
-                //string plugLocationShell = shellRandoData["Plug Fuse"];
-                List<string> shellsInShop = new List<string> { "Conchiglie", "Bartholomew", "Baby Shoe", "Lil' Bro", "Matryoshka Large", "Shuttlecock", "Felix Cube", "Piggy Bank", "Trophy", "Imposter"};
-                bool foundInShop = false;
-                
-                //Check if any of the Shop Shells contain the Fuse
-                foreach (var shell in shellsInShop)
-                {
-                    if (shellRandoData[shell] == "Plug Fuse")
-                    {
-                        foundInShop = true;
-                        break;
-                    }
-                }
-                if (foundInShop)
-                {
-                    Debug.Log("FuseFromShop");
-                    item.amount = 2;
-                }
-                else
-                {
-                    Debug.Log("FuseNotFromShop");
-                    item.amount = 1;
-                }
-            }
-            __instance.shellCollectable = item.LookupItem() as ShellCollectable;
-            __instance.shellCollectable.cantInsure = false;
         }
     }
 
